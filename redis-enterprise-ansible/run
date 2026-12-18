@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+cache="${REDIS_BUILD_CACHE:-$HOME/.cache/redis-build}"
+if [[ ${1:-} == setup ]]; then
+  mkdir -p "$cache"
+  export ANSIBLE_CONFIG="$PWD/ansible.cfg" ANSIBLE_COLLECTIONS_PATH="$cache/collections"
+  if [[ ! -x "$cache/venv/bin/python" ]]; then
+    python3 -m venv "$cache/venv" || {
+      curl -fsSL https://bootstrap.pypa.io/virtualenv/3.12/virtualenv.pyz -o "$cache/virtualenv.pyz"
+      echo "a3b2478b22979342e681ea9a24069cf24df344fa2fc3d470d6261bd9e97f4891  $cache/virtualenv.pyz" | sha256sum -c -
+      python3 "$cache/virtualenv.pyz" "$cache/venv"
+    }
+  fi
+  source "$cache/venv/bin/activate"
+  python -m pip install -r requirements.txt
+  ansible-galaxy collection install -r collections/requirements.yml -p "$cache/collections"
+  curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz -o "$cache/prom.gz"
+  echo "e811827af26d822afb09a4f28314f61b618b12cff5369835a67f674d8b46f39a  $cache/prom.gz" | sha256sum -c -
+  tar -C "$cache" -xzf "$cache/prom.gz" --strip-components=1 prometheus-3.5.0.linux-amd64/promtool
+  exit
+fi
+export PATH="$cache/venv/bin:$cache:/usr/bin:/bin"
+export PYTHONPATH="$PWD" ANSIBLE_CONFIG="$PWD/ansible.cfg" ANSIBLE_COLLECTIONS_PATH="$cache/collections"
+export ANSIBLE_HOME="$cache/ansible"
+if [[ ${1:-} == test ]]; then exec bash tests/test.sh; fi
+if [[ ${1:-} == gate ]]; then shift; exec python -m redis_iac.operations "$@"; fi
+exec python -m redis_iac.cli "$@"

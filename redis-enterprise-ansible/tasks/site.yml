@@ -1,0 +1,29 @@
+---
+- name: Validate site and catalog
+  ansible.builtin.import_role:
+    name: redis_intent
+  tags: [always]
+
+- name: Use only the controller-bound API connection
+  when: not redis_intent_run.offline
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ redis_site.server }}"
+      context: "{{ redis_site.context }}"
+      kubeconfig: "{{ redis_intent_run.config }}"
+      validate_certs: true
+      persist_config: false
+  block:
+    - name: Inspect prerequisites
+      ansible.builtin.include_role:
+        name: redis_preflight
+
+    - name: Reconcile the selected scope
+      ansible.builtin.include_role:
+        name: redis_reconcile
+      when: redis_job in ['install', 'bootstrap', 'deploy', 'scale']
+
+    - name: Validate readiness and client access
+      ansible.builtin.include_role:
+        name: redis_verify
+      when: redis_job in ['bootstrap', 'deploy', 'verify', 'scale', 'probe', 'backup', 'readiness']

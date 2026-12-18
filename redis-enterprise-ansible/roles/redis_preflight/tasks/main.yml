@@ -1,0 +1,29 @@
+---
+- name: Read namespace identity, operator scope and resource state
+  kubernetes.core.k8s_info:
+    api_version: "{{ redis_query.api }}"
+    kind: "{{ redis_query.kind }}"
+    namespace: "{{ redis_query.namespace or omit }}"
+    name: "{{ redis_query.name or omit }}"
+  register: redis_preflight_reads
+  loop: "{{ redis_intent_run.queries }}"
+  loop_control:
+    loop_var: redis_query
+    label: "{{ redis_query.kind }}"
+  no_log: true
+  diff: false
+
+- name: Check ownership, operator health and proposed changes
+  ansible.builtin.set_fact:
+    redis_preflight_delta: "{{ redis_intent_run | redis_discovery(redis_preflight_reads.results) }}"
+
+- name: Report owned field changes and unmanaged resources
+  ansible.builtin.debug:
+    msg: "{{ redis_preflight_delta | redis_public }}"
+
+- name: Require clear preflight before changing resources
+  ansible.builtin.assert:
+    that:
+      - redis_preflight_delta.blocked | length == 0
+      - redis_job not in ['verify', 'backup', 'readiness', 'probe'] or redis_preflight_delta.changes | length == 0
+  when: redis_job not in ['drift', 'retire']

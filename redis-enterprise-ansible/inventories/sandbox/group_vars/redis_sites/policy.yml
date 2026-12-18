@@ -1,0 +1,12 @@
+---
+redis_policy:
+  nodes: 3
+  node_gib: 16
+  cpu: 4
+  disk_gib: 80
+  licensed_shards: 12
+  reserve_pct: 30
+  db_version: '8.2'
+  operator: 8.2.6-24
+  openshift: '4.20'
+  image: 8.2.6-52.24

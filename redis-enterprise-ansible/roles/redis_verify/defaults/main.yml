@@ -1,0 +1,3 @@
+---
+redis_verify_retries: 12
+redis_verify_delay: 5

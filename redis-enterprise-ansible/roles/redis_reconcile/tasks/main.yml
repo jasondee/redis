@@ -1,0 +1,11 @@
+---
+- name: Stop at the first failed dependency
+  ansible.builtin.include_tasks: apply.yml
+  loop: "{{ redis_preflight_delta.apply }}"
+  loop_control:
+    loop_var: redis_object
+    label: "{{ redis_object.kind }}/{{ redis_object.metadata.name }}"
+
+- name: Reject an expired approval even during a partial run
+  ansible.builtin.assert:
+    that: redis_intent_run.deadline | redis_fresh

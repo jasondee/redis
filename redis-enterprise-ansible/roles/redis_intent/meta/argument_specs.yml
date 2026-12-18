@@ -1,0 +1,11 @@
+---
+argument_specs:
+  main:
+    options:
+      redis_job:
+        required: true
+        type: str
+      redis_site:
+        required: true
+        type: dict
+    short_description: redis intent

@@ -1,0 +1,69 @@
+---
+rule_files: [extended.yml]
+evaluation_interval: 15s
+tests:
+  - name: One saturated shard on a quiet node and a transient spike
+    interval: 15s
+    input_series:
+      - series: 'namedprocess_namegroup_thread_cpu_seconds_total{site="qa",resource="hot",threadname="redis-server",mode="user"}'
+        values: '0+13x27'
+      - series: 'namedprocess_namegroup_thread_cpu_seconds_total{site="qa",resource="hot",threadname="redis-server",mode="system"}'
+        values: '0+1x27'
+      - series: 'namedprocess_namegroup_thread_cpu_seconds_total{site="qa",resource="cold",threadname="redis-server",mode="user"}'
+        values: '0+15x5 0+0x21'
+      - series: 'namedprocess_namegroup_thread_cpu_seconds_total{site="qa",resource="cold",threadname="redis-server",mode="system"}'
+        values: '0+0x27'
+      - series: 'redis_iac_enabled{site="qa",resource="hot",id="RE-08"}'
+        values: '1+0x27'
+      - series: 'redis_iac_enabled{site="qa",resource="cold",id="RE-08"}'
+        values: '1+0x27'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RedisRE08Warning
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: RedisRE08Critical
+        exp_alerts:
+          - exp_labels: {site: qa, resource: hot, id: RE-08, severity: critical}
+            exp_annotations: {summary: Shard CPU utilization, runbook: 'docs/alerts.md#re-08'}
+  - name: Probe timing and independent missing telemetry
+    interval: 15s
+    input_series:
+      - series: 'redis_iac_signal{site="qa",resource="sessions",id="RE-01",signal="probe_ok"}'
+        values: '0 0 0 1 1 stale'
+      - series: 'redis_iac_enabled{site="qa",resource="sessions",id="RE-01"}'
+        values: '1+0x14'
+      - series: 'redis_iac_signal{site="qa",resource="collector",id="RE-23",signal="sample_age_s"}'
+        values: '0+15x14'
+      - series: 'redis_iac_signal{site="qa",resource="cache",id="RE-11",signal="backup_failed"}'
+        values: '1+0x14'
+      - series: 'redis_iac_signal{site="qa",resource="local",id="RE-04",signal="dr_link_up"}'
+        values: '0+0x14'
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: RedisRE01Warning
+        exp_alerts:
+          - exp_labels: {site: qa, resource: sessions, id: RE-01, severity: warning}
+            exp_annotations: {summary: Database availability, runbook: 'docs/alerts.md#re-01'}
+      - eval_time: 15s
+        alertname: RedisRE01Critical
+        exp_alerts: []
+      - eval_time: 30s
+        alertname: RedisRE01Critical
+        exp_alerts:
+          - exp_labels: {site: qa, resource: sessions, id: RE-01, severity: critical}
+            exp_annotations: {summary: Database availability, runbook: 'docs/alerts.md#re-01'}
+      - eval_time: 1m
+        alertname: RedisRE01Critical
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: RedisRE23Critical
+        exp_alerts:
+          - exp_labels: {site: qa, resource: collector, id: RE-23, severity: critical}
+            exp_annotations: {summary: Missing monitoring data, runbook: 'docs/alerts.md#re-23'}
+      - eval_time: 3m
+        alertname: RedisRE11Critical
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: RedisRE04Critical
+        exp_alerts: []

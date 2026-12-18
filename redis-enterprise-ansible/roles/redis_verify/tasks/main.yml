@@ -1,0 +1,33 @@
+---
+- name: Check cluster and requested database objects
+  ansible.builtin.include_tasks: status.yml
+  loop: "{{ redis_intent_run.docs }}"
+  loop_control:
+    loop_var: redis_wanted
+    label: "{{ redis_wanted.kind }}/{{ redis_wanted.metadata.name }}"
+  when: not redis_intent_run.scope or redis_wanted | redis_id in ['cluster', redis_intent_run.scope]
+
+- name: Require unexpired probe permission
+  ansible.builtin.assert:
+    that: redis_intent_run.deadline | redis_fresh
+  when: redis_job == 'probe'
+
+- name: Check the application path with the dedicated identity
+  redis_probe:
+    host: "{{ redis_test.host }}"
+    port: "{{ redis_test.port }}"
+    prefix: "{{ redis_test.prefix }}"
+    directory: "{{ redis_intent_run.folder }}/{{ redis_test.id }}"
+    write: "{{ redis_job == 'probe' and redis_test.writer and redis_intent_run.deadline | redis_fresh }}"
+  loop: "{{ redis_intent_run.probes }}"
+  loop_control:
+    loop_var: redis_test
+    label: "{{ redis_test.name }}"
+  register: redis_verify_access
+  diff: false
+  when: not ansible_check_mode
+
+- name: Report application coverage
+  ansible.builtin.debug:
+    msg: "{{ redis_verify_access.results | map(attribute='coverage') | list }}"
+  when: redis_intent_run.probes | length > 0

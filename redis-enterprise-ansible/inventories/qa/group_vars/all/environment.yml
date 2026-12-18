@@ -1,0 +1,4 @@
+---
+redis_environment:
+  env: qa
+  disconnected: true

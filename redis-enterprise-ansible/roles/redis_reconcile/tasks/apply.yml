@@ -1,0 +1,17 @@
+---
+- name: Apply reviewed resources without taking field ownership from another manager
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    server_side_apply:
+      field_manager: redis-iac
+      force_conflicts: false
+    definition: "{{ redis_object }}"
+  when:
+    - redis_intent_run.deadline | redis_fresh
+    - not ansible_check_mode
+    - redis_job in ['bootstrap', 'install', 'deploy', 'scale']
+    - redis_preflight_delta.blocked | length == 0
+    - redis_object.kind == 'Subscription' or redis_object | redis_id == redis_intent_run.scope
+  no_log: true
+  diff: false

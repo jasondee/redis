@@ -1,0 +1,32 @@
+---
+- name: Wait for current resource state
+  block:
+    - name: Poll the resource until ready or terminal
+      kubernetes.core.k8s_info:
+        api_version: "{{ redis_wanted.apiVersion }}"
+        kind: "{{ redis_wanted.kind }}"
+        name: "{{ redis_wanted.metadata.name }}"
+        namespace: "{{ redis_site.namespace }}"
+      register: redis_verify_status
+      retries: "{{ redis_verify_retries }}"
+      delay: "{{ redis_verify_delay }}"
+      until: redis_verify_status.resources | default([]) | redis_health(redis_wanted) in ['ready', 'terminal']
+      no_log: true
+      diff: false
+
+    - name: Reject a failed reconciliation
+      ansible.builtin.assert:
+        that: redis_verify_status.resources | redis_health(redis_wanted) == 'ready'
+  rescue:
+    - name: Identify the last safe condition
+      ansible.builtin.fail:
+        msg: >-
+          {{ inventory_hostname }} {{ redis_wanted.kind }}/{{ redis_wanted.metadata.name }}
+          {{ redis_verify_status.resources | default([]) | redis_health(redis_wanted) }}.
+          Inspect operator events, generation and endpoint registration.
+
+- name: Check local replication, Replica Of and backup evidence
+  ansible.builtin.assert:
+    that: redis_verify_status.resources[0] | redis_recovery(redis_intent_run.probes, redis_job) == 'ready'
+    fail_msg: Review shard links, sync timestamps and backup history
+  when: redis_wanted.kind == 'RedisEnterpriseDatabase'

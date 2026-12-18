@@ -1,0 +1,9 @@
+---
+offline: true
+exclude_paths:
+  - schemas/
+  - .ansible/
+  - .pytest_cache/
+  - reviewed/
+  - tests/fixtures/
+  - monitoring/

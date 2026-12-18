@@ -1,0 +1,179 @@
+---
+qa_dc1:
+  site:
+    label: Primary DC
+    context: qa-dc1
+    server: https://api.qa-dc1.invalid:6443
+    cluster_uid: fictional-qa-dc1
+    namespace: qa-redis
+    namespace_uid: sample-ns-qa-dc1
+    rec: rec-qa-dc1
+    storage_class: sample-block
+    domain: qa-dc1.invalid
+    worker_pool: redis
+    service_account: redis-node
+    license_secret: redis-license
+  objects:
+  - apiVersion: app.redislabs.com/v1
+    kind: RedisEnterpriseCluster
+    metadata:
+      name: rec-qa-dc1
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: cluster
+        redis-iac.io/owner: platform
+        redis-iac.io/site: qa-dc1
+    spec:
+      nodes: 3
+      securityContext:
+        resourceLimits:
+          allowAutoAdjustment: false
+      serviceAccountName: redis-node
+      createServiceAccount: false
+      persistentSpec:
+        enabled: true
+        storageClassName: sample-block
+        volumeSize: 80Gi
+      nodeSelector:
+        redis-iac.io/pool: redis
+      rackAwarenessNodeLabel: topology.kubernetes.io/zone
+      redisEnterpriseNodeResources:
+        requests:
+          cpu: '4'
+          memory: 16Gi
+        limits:
+          cpu: '4'
+          memory: 16Gi
+      redisEnterpriseImageSpec:
+        versionTag: 8.2.6-52.24
+      dataInternodeEncryption: true
+      licenseSecretName: redis-license
+  - apiVersion: app.redislabs.com/v1alpha1
+    kind: RedisEnterpriseDatabase
+    metadata:
+      name: web-sessions
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: sessions
+        redis-iac.io/owner: identity-team
+        redis-iac.io/site: qa-dc1
+    spec:
+      redisEnterpriseCluster:
+        name: rec-qa-dc1
+      databasePort: 12001
+      memorySize: 2048MB
+      shardCount: 1
+      replication: true
+      rackAware: true
+      evictionPolicy: noeviction
+      persistence: aofEverySecond
+      redisVersion: '8.2'
+      tlsMode: enabled
+      dataInternodeEncryption: true
+      defaultUser: false
+      backup:
+        interval: 43200
+        intervalOffset: 1800
+        s3:
+          awsSecretName: sessions-backup
+          bucketName: sample-qa-backups
+          subdir: qa_dc1/sessions
+  - apiVersion: app.redislabs.com/v1alpha1
+    kind: RedisEnterpriseACL
+    metadata:
+      name: web-sessions
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: sessions
+        redis-iac.io/owner: identity-team
+        redis-iac.io/site: qa-dc1
+    spec:
+      acl: -@all ~session:* +del +expire +get +ping +set +ttl
+  - apiVersion: app.redislabs.com/v1alpha1
+    kind: RedisEnterpriseRole
+    metadata:
+      name: web-sessions
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: sessions
+        redis-iac.io/owner: identity-team
+        redis-iac.io/site: qa-dc1
+    spec:
+      managementRole: None
+      scopes:
+      - name: web-sessions
+        kind: RedisEnterpriseDatabase
+      acl:
+        name: web-sessions
+        kind: RedisEnterpriseACL
+  - apiVersion: app.redislabs.com/v1alpha1
+    kind: RedisEnterpriseRoleBinding
+    metadata:
+      name: web-sessions
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: sessions
+        redis-iac.io/owner: identity-team
+        redis-iac.io/site: qa-dc1
+    spec:
+      roleRef:
+        name: web-sessions
+        kind: RedisEnterpriseRole
+      subjects:
+      - name: session-app
+        kind: RedisEnterpriseUser
+qa_dc2:
+  site:
+    label: Secondary DC
+    context: qa-dc2
+    server: https://api.qa-dc2.invalid:6443
+    cluster_uid: fictional-qa-dc2
+    namespace: qa-redis
+    namespace_uid: sample-ns-qa-dc2
+    rec: rec-qa-dc2
+    storage_class: sample-block
+    domain: qa-dc2.invalid
+    worker_pool: redis
+    service_account: redis-node
+    license_secret: redis-license
+  objects:
+  - apiVersion: app.redislabs.com/v1
+    kind: RedisEnterpriseCluster
+    metadata:
+      name: rec-qa-dc2
+      namespace: qa-redis
+      labels:
+        redis-iac.io/managed: ansible
+        redis-iac.io/id: cluster
+        redis-iac.io/owner: platform
+        redis-iac.io/site: qa-dc2
+    spec:
+      nodes: 3
+      securityContext:
+        resourceLimits:
+          allowAutoAdjustment: false
+      serviceAccountName: redis-node
+      createServiceAccount: false
+      persistentSpec:
+        enabled: true
+        storageClassName: sample-block
+        volumeSize: 80Gi
+      nodeSelector:
+        redis-iac.io/pool: redis
+      rackAwarenessNodeLabel: topology.kubernetes.io/zone
+      redisEnterpriseNodeResources:
+        requests:
+          cpu: '4'
+          memory: 16Gi
+        limits:
+          cpu: '4'
+          memory: 16Gi
+      redisEnterpriseImageSpec:
+        versionTag: 8.2.6-52.24
+      dataInternodeEncryption: true
+      licenseSecretName: redis-license

@@ -1,0 +1,11 @@
+---
+- name: Redis site retire
+  hosts: redis_sites
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    redis_job: retire
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Run retire with the site safeguards
+      ansible.builtin.import_tasks: ../../tasks/site.yml

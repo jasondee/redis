@@ -1,0 +1,10 @@
+---
+route:
+  receiver: local
+  group_by: [site, resource, id]
+receivers:
+  - name: local
+inhibit_rules:
+  - source_matchers: ['severity="critical"', 'id=~"RE-.+"']
+    target_matchers: ['severity="warning"']
+    equal: [site, resource, id]

@@ -1,0 +1,71 @@
+---
+redis_catalog:
+  sessions:
+    name: web-sessions
+    owner: identity-team
+    workload: session
+    port: 12001
+    memory_mb: 2048
+    shards: 1
+    replication: true
+    persistence: aofEverySecond
+    eviction: noeviction
+    tls: true
+    prefix: session
+    commands:
+    - ping
+    - get
+    - set
+    - del
+    - expire
+    - ttl
+    user: session-app
+    backup:
+      bucket: sample-qa-backups
+      secret: sessions-backup
+      interval_seconds: 43200
+      offset_seconds: 1800
+      max_age_seconds: 46800
+      retention_days: 14
+      encryption: SSE-KMS
+      owner: storage-team
+    rto_seconds: 1800
+    rpo_seconds: 46800
+    ttl_seconds: 1800
+    loss_policy: reauthenticate
+    monitoring: extended
+    modules: []
+    protection: local-only
+    writer: qa_dc1
+    links: {}
+    overrides: {}
+  reference:
+    name: reference-cache
+    owner: catalog-team
+    workload: cache
+    port: 12002
+    memory_mb: 512
+    shards: 1
+    replication: false
+    persistence: disabled
+    eviction: allkeys-lru
+    tls: true
+    prefix: reference
+    commands:
+    - ping
+    - get
+    - set
+    - ttl
+    - mget
+    user: reference-app
+    backup: null
+    rto_seconds: 600
+    rpo_seconds: 86400
+    ttl_seconds: 300
+    loss_policy: refetch
+    monitoring: core
+    modules: []
+    protection: local-only
+    writer: qa_dc1
+    links: {}
+    overrides: {}

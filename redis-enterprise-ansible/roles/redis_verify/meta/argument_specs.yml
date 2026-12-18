@@ -1,0 +1,15 @@
+---
+argument_specs:
+  main:
+    options:
+      redis_job:
+        required: true
+        type: str
+      redis_site:
+        required: true
+        type: dict
+      redis_verify_delay:
+        type: int
+      redis_verify_retries:
+        type: int
+    short_description: redis verify

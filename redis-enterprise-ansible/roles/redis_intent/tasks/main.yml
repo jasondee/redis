@@ -1,0 +1,27 @@
+---
+- name: Require the exact local runner selection
+  ansible.builtin.assert:
+    that:
+      - ansible_connection == 'local'
+      - redis_job == lookup('ansible.builtin.env', 'REDIS_JOB')
+      - ansible_play_hosts_all | sort == lookup('ansible.builtin.env', 'REDIS_TARGET').split(',') | sort
+      - ansible_run_tags | list == ['all']
+      - ansible_skip_tags | length == 0
+
+- name: Validate resolved inventory and render the selected site
+  ansible.builtin.set_fact:
+    redis_intent_run: >-
+      {{ lookup('ansible.builtin.env', 'REDIS_ENV')
+         | redis_intent(inventory_hostname, lookup('ansible.builtin.env', 'REDIS_SCOPE'),
+                        redis_job, redis_site.context, ansible_check_mode,
+                        [redis_site, redis_policy, redis_catalog, redis_environment]) }}
+
+- name: Show target and reviewed changes
+  ansible.builtin.debug:
+    var: redis_intent_run.summary
+
+- name: Show rendered resources for offline review
+  ansible.builtin.debug:
+    var: redis_intent_run.docs
+    verbosity: 1
+  when: redis_intent_run.offline

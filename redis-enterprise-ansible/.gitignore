@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.ansible/
+*.retry
+*.pem
+*.key
+*.kubeconfig
+.venv/
+*.log
+.ruff_cache/

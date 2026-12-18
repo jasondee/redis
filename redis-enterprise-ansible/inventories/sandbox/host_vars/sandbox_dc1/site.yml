@@ -1,0 +1,14 @@
+---
+redis_site:
+  label: Primary DC
+  context: sandbox-dc1
+  server: https://api.sandbox-dc1.invalid:6443
+  cluster_uid: fictional-sandbox-dc1
+  namespace: sandbox-redis
+  namespace_uid: sample-ns-sandbox-dc1
+  rec: rec-sandbox-dc1
+  storage_class: sample-block
+  domain: sandbox-dc1.invalid
+  worker_pool: redis
+  service_account: redis-node
+  license_secret: redis-license
